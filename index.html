@@ -4,9 +4,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#000000">
   <title>Fluxo</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <style>
     :root {
       --bg: #000000;
@@ -551,7 +553,7 @@
     <h1>Fluxo</h1>
     <div class="top-actions">
       <button type="button" class="btn-top jpg" onclick="gerarReciboJPG()">Recibo JPG</button>
-      <button type="button" class="btn-top" onclick="baixarArquivoAtualizado()">Salvar HTML</button>
+      <button type="button" class="btn-top" onclick="baixarArquivoAtualizado()">Backup HTML</button>
     </div>
   </div>
 
@@ -559,13 +561,13 @@
 
   <div class="balance-card">
     <div class="balance-label" id="tituloSaldo">Saldo Confirmado — Dezembro / 2026</div>
-    <div class="balance-value val-pos" id="saldoDestaque">R$ 0,00</div>
+    <div class="balance-value val-pos" id="saldoDestaque">R$ 0,00</div>
     <div class="forecast-strip">
       <div class="forecast-label">
         Previsão do mês
         <small>Total não confirmado</small>
       </div>
-      <div class="forecast-value val-pos" id="saldoPrevisto">R$ 2.723,18</div>
+      <div class="forecast-value val-pos" id="saldoPrevisto">R$ 0,00</div>
     </div>
   </div>
 
@@ -576,7 +578,7 @@
     <div class="piggy-box" id="cofrinhoBox">
       <div class="piggy-header">
         <span style="font-size: 0.8rem; color: var(--muted);">Total Guardado:</span>
-        <span class="piggy-total" id="valorCofrinho">R$ 8.720,00</span>
+        <span class="piggy-total" id="valorCofrinho">R$ 0,00</span>
       </div>
       <div class="piggy-controls">
         <input type="number" id="inputCofrinho" placeholder="Valor (R$)" step="0.01" inputmode="decimal">
@@ -636,8 +638,8 @@
       <ul class="tx-list" id="listaEntradas"></ul>
       <div class="col-footer">
         <span>Total Confirmado</span>
-        <strong class="val-pos" id="totalEntradas">R$ 0,00</strong>
-        <small class="col-sub" id="previstoEntradas">Previsto: R$ 7.466,23</small>
+        <strong class="val-pos" id="totalEntradas">R$ 0,00</strong>
+        <small class="col-sub" id="previstoEntradas">Previsto: R$ 0,00</small>
       </div>
     </div>
 
@@ -646,13 +648,13 @@
       <ul class="tx-list" id="listaSaidas"></ul>
       <div class="col-footer">
         <span>Total Confirmado</span>
-        <strong class="val-neg" id="totalSaidas">R$ 0,00</strong>
-        <small class="col-sub" id="previstoSaidas">Previsto: R$ 4.743,05</small>
+        <strong class="val-neg" id="totalSaidas">R$ 0,00</strong>
+        <small class="col-sub" id="previstoSaidas">Previsto: R$ 0,00</small>
       </div>
     </div>
   </div>
 
-  <script id="embedded-data" type="application/json">{"lancamentos":[{"id":1796274743387,"tipo":"entrada","nome":"Julia","valor":286.76,"mes":11,"ano":2026,"confirmado":false},{"id":1796274806316,"tipo":"saida","nome":"Aluguel","valor":1080.41,"mes":11,"ano":2026,"confirmado":false},{"id":1796311402946,"tipo":"saida","nome":"Luz","valor":40,"mes":11,"ano":2026,"confirmado":false},{"id":1796311487562,"tipo":"saida","nome":"Cartão dia 11","valor":3351.28,"mes":11,"ano":2026,"confirmado":false},{"id":1796311511053,"tipo":"saida","nome":"Cartão dia 20","valor":111.36,"mes":11,"ano":2026,"confirmado":false},{"id":1796311602864,"tipo":"entrada","nome":"Salário","valor":3000,"mes":11,"ano":2026,"confirmado":false},{"id":1796311621936,"tipo":"entrada","nome":"Comissão","valor":1627,"mes":11,"ano":2026,"confirmado":false},{"id":1796311649533,"tipo":"entrada","nome":"Empresa","valor":390.9,"mes":11,"ano":2026,"confirmado":false},{"id":1796311674377,"tipo":"entrada","nome":"Pai","valor":286,"mes":11,"ano":2026,"confirmado":false},{"id":1796311704316,"tipo":"entrada","nome":"Bolo","valor":113.6,"mes":11,"ano":2026,"confirmado":false},{"id":1796311729785,"tipo":"entrada","nome":"13°","valor":1500,"mes":11,"ano":2026,"confirmado":false},{"id":1796311799491,"tipo":"entrada","nome":"Conta","valor":261.97,"mes":11,"ano":2026,"confirmado":false},{"id":1796311831579,"tipo":"saida","nome":"Cabelo","valor":160,"mes":11,"ano":2026,"confirmado":false}],"cofrinho":8720}</script>
+  <script id="embedded-data" type="application/json">{"lancamentos":[],"cofrinho":0}</script>
 
   <script>
     var STORAGE_KEY = 'fluxo_s24_v8';
@@ -1272,9 +1274,12 @@
 
     carregarDados();
     renderizar();
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
-}
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+      });
+    }
   </script>
 
 </body></html>
