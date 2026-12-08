@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  <title>Fluxo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121215;
+      --surface-2: #1c1c21;
+      --surface-3: #25252c;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --accent: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding-top: calc(env(safe-area-inset-top, 12px) + 8px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 32px);
+      padding-left: 12px;
+      padding-right: 12px;
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .top-bar h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-top {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-top.jpg {
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+
+    .btn-top:active {
+      transform: scale(0.96);
+    }
+
+    .toast {
+      display: none;
+      background: var(--surface-3);
+      border: 1px solid var(--amber);
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .balance-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .balance-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .balance-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .forecast-strip {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .forecast-label {
+      color: var(--muted);
+      text-align: left;
+      line-height: 1.25;
+    }
+
+    .forecast-label small {
+      display: block;
+      font-size: 0.68rem;
+      color: #71717a;
+    }
+
+    .forecast-value {
+      font-size: 0.98rem;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .val-pos { color: var(--green); }
+    .val-neg { color: var(--red); }
+
+    .piggy-wrapper {
+      margin-bottom: 12px;
+    }
+
+    .btn-toggle-piggy {
+      width: 100%;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      color: var(--amber);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .piggy-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .piggy-box.open {
+      display: block;
+    }
+
+    .piggy-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .piggy-total {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .piggy-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .piggy-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-piggy-add {
+      background: var(--amber);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-piggy-sub {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-piggy-set {
+      background: var(--surface-3);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 9px 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .entry-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    select, input {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.92rem;
+      outline: none;
+      width: 100%;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+    }
+
+    .form-row-date {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 8px;
+    }
+
+    .form-row-main {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 8px;
+    }
+
+    .form-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-in, .btn-out {
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-in {
+      background: var(--green);
+      color: #022c22;
+    }
+
+    .btn-out {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-in:active, .btn-out:active {
+      transform: scale(0.97);
+    }
+
+    .columns-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .col-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+    }
+
+    .col-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .col-title.in { color: var(--green); }
+    .col-title.out { color: var(--red); }
+
+    .tx-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .tx-item {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tx-item.checked.in {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .tx-item.checked.out {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .tx-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .btn-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .btn-check.active.in {
+      background: var(--green);
+      border-color: var(--green);
+      color: #022c22;
+    }
+
+    .btn-check.active.out {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    .tx-info {
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .tx-name {
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-status {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .tx-item.checked .tx-status {
+      color: #d4d4d8;
+    }
+
+    .tx-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .tx-val.in { color: var(--green); }
+    .tx-val.out { color: var(--red); }
+
+    .tx-actions {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      background: var(--surface-3);
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 0 6px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon.del:active {
+      color: var(--red);
+    }
+
+    .btn-icon.edit:active {
+      color: var(--accent);
+    }
+
+    .edit-box {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .edit-box.open {
+      display: flex;
+    }
+
+    .edit-box input {
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .edit-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .btn-save-edit {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel-edit {
+      background: var(--surface-3);
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .col-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .col-footer span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .col-footer strong {
+      font-size: 0.92rem;
+    }
+
+    .col-sub {
+      display: block;
+      font-size: 0.67rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <h1>Fluxo</h1>
+    <div class="top-actions">
+      <button type="button" class="btn-top jpg" onclick="gerarReciboJPG()">Recibo JPG</button>
+      <button type="button" class="btn-top" onclick="baixarArquivoAtualizado()">Salvar HTML</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <div class="balance-card">
+    <div class="balance-label" id="tituloSaldo">Saldo Confirmado — Dezembro / 2026</div>
+    <div class="balance-value val-pos" id="saldoDestaque">R$ 0,00</div>
+    <div class="forecast-strip">
+      <div class="forecast-label">
+        Previsão do mês
+        <small>Total não confirmado</small>
+      </div>
+      <div class="forecast-value val-pos" id="saldoPrevisto">R$ 2.723,18</div>
+    </div>
+  </div>
+
+  <div class="piggy-wrapper">
+    <button type="button" class="btn-toggle-piggy" id="btnToggleCofrinho" onclick="toggleCofrinho()">
+      Mostrar Cofrinho Guardado
+    </button>
+    <div class="piggy-box" id="cofrinhoBox">
+      <div class="piggy-header">
+        <span style="font-size: 0.8rem; color: var(--muted);">Total Guardado:</span>
+        <span class="piggy-total" id="valorCofrinho">R$ 8.720,00</span>
+      </div>
+      <div class="piggy-controls">
+        <input type="number" id="inputCofrinho" placeholder="Valor (R$)" step="0.01" inputmode="decimal">
+        <div class="piggy-btn-row">
+          <button type="button" class="btn-piggy-add" onclick="alterarCofrinho('add')">+ Guardar</button>
+          <button type="button" class="btn-piggy-sub" onclick="alterarCofrinho('sub')">- Tirar</button>
+          <button type="button" class="btn-piggy-set" onclick="alterarCofrinho('set')">Definir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="entry-form">
+    <div class="form-row-date">
+      <select id="filtroMes" aria-label="Mês" onchange="renderizar()">
+        <option value="0">Janeiro</option>
+        <option value="1">Fevereiro</option>
+        <option value="2">Março</option>
+        <option value="3">Abril</option>
+        <option value="4">Maio</option>
+        <option value="5">Junho</option>
+        <option value="6">Julho</option>
+        <option value="7">Agosto</option>
+        <option value="8">Setembro</option>
+        <option value="9">Outubro</option>
+        <option value="10">Novembro</option>
+        <option value="11" selected="">Dezembro</option>
+      </select>
+      <select id="filtroAno" aria-label="Ano" onchange="renderizar()">
+        <option value="2024">2024</option>
+        <option value="2025">2025</option>
+        <option value="2026" selected="">2026</option>
+        <option value="2027">2027</option>
+        <option value="2028">2028</option>
+        <option value="2029">2029</option>
+        <option value="2030">2030</option>
+        <option value="2031">2031</option>
+        <option value="2032">2032</option>
+        <option value="2033">2033</option>
+        <option value="2034">2034</option>
+        <option value="2035">2035</option>
+      </select>
+    </div>
+    <div class="form-row-main">
+      <input type="text" id="descInput" placeholder="Nome (ex: Salário, Luz)">
+      <input type="number" id="valorInput" placeholder="Valor R$" step="0.01" inputmode="decimal">
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn-in" id="btnAddEntrada" onclick="adicionarLancamento('entrada')">+ Entrada</button>
+      <button type="button" class="btn-out" id="btnAddSaida" onclick="adicionarLancamento('saida')">- Saída</button>
+    </div>
+  </div>
+
+  <div class="columns-grid">
+    <div class="col-card">
+      <div class="col-title in">Entradas</div>
+      <ul class="tx-list" id="listaEntradas"></ul>
+      <div class="col-footer">
+        <span>Total Confirmado</span>
+        <strong class="val-pos" id="totalEntradas">R$ 0,00</strong>
+        <small class="col-sub" id="previstoEntradas">Previsto: R$ 7.466,23</small>
+      </div>
+    </div>
+
+    <div class="col-card">
+      <div class="col-title out">Saídas</div>
+      <ul class="tx-list" id="listaSaidas"></ul>
+      <div class="col-footer">
+        <span>Total Confirmado</span>
+        <strong class="val-neg" id="totalSaidas">R$ 0,00</strong>
+        <small class="col-sub" id="previstoSaidas">Previsto: R$ 4.743,05</small>
+      </div>
+    </div>
+  </div>
+
+  <script id="embedded-data" type="application/json">{"lancamentos":[{"id":1796274743387,"tipo":"entrada","nome":"Julia","valor":286.76,"mes":11,"ano":2026,"confirmado":false},{"id":1796274806316,"tipo":"saida","nome":"Aluguel","valor":1080.41,"mes":11,"ano":2026,"confirmado":false},{"id":1796311402946,"tipo":"saida","nome":"Luz","valor":40,"mes":11,"ano":2026,"confirmado":false},{"id":1796311487562,"tipo":"saida","nome":"Cartão dia 11","valor":3351.28,"mes":11,"ano":2026,"confirmado":false},{"id":1796311511053,"tipo":"saida","nome":"Cartão dia 20","valor":111.36,"mes":11,"ano":2026,"confirmado":false},{"id":1796311602864,"tipo":"entrada","nome":"Salário","valor":3000,"mes":11,"ano":2026,"confirmado":false},{"id":1796311621936,"tipo":"entrada","nome":"Comissão","valor":1627,"mes":11,"ano":2026,"confirmado":false},{"id":1796311649533,"tipo":"entrada","nome":"Empresa","valor":390.9,"mes":11,"ano":2026,"confirmado":false},{"id":1796311674377,"tipo":"entrada","nome":"Pai","valor":286,"mes":11,"ano":2026,"confirmado":false},{"id":1796311704316,"tipo":"entrada","nome":"Bolo","valor":113.6,"mes":11,"ano":2026,"confirmado":false},{"id":1796311729785,"tipo":"entrada","nome":"13°","valor":1500,"mes":11,"ano":2026,"confirmado":false},{"id":1796311799491,"tipo":"entrada","nome":"Conta","valor":261.97,"mes":11,"ano":2026,"confirmado":false},{"id":1796311831579,"tipo":"saida","nome":"Cabelo","valor":160,"mes":11,"ano":2026,"confirmado":false}],"cofrinho":8720}</script>
+
+  <script>
+    var STORAGE_KEY = 'fluxo_s24_v8';
+    var PREV_STORAGE_KEYS = ['fluxo_s24_v7', 'fluxo_s24_v6'];
+    var NOMES_MESES = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+
+    var estado = { lancamentos: [], cofrinho: 0 };
+    var editandoId = null;
+    var toastTimer = null;
+
+    function mostrarAviso(msg) {
+      var toast = document.getElementById('toastMsg');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    window.onerror = function(message) {
+      mostrarAviso('Erro de script: ' + message);
+      return false;
+    };
+
+    function normalizarEstado(raw) {
+      var lista = [];
+      if (raw && raw.lancamentos && raw.lancamentos.length) {
+        for (var i = 0; i < raw.lancamentos.length; i++) {
+          var item = raw.lancamentos[i];
+          lista.push({
+            id: item.id,
+            tipo: item.tipo,
+            nome: item.nome,
+            valor: Number(item.valor) || 0,
+            mes: Number(item.mes),
+            ano: Number(item.ano),
+            confirmado: Boolean(item.confirmado)
+          });
+        }
+      }
+      return {
+        lancamentos: lista,
+        cofrinho: Number(raw && raw.cofrinho) || 0
+      };
+    }
+
+    function lerStorageSeguro(chave) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          return window.localStorage.getItem(chave);
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function gravarStorageSeguro(chave, valor) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(chave, valor);
+        }
+      } catch (e) {}
+    }
+
+    function carregarDados() {
+      try {
+        var embutidoEl = document.getElementById('embedded-data');
+        var embutido = embutidoEl && embutidoEl.textContent.trim()
+          ? JSON.parse(embutidoEl.textContent.trim())
+          : null;
+
+        var localStr = lerStorageSeguro(STORAGE_KEY);
+        if (!localStr) {
+          for (var k = 0; k < PREV_STORAGE_KEYS.length; k++) {
+            localStr = lerStorageSeguro(PREV_STORAGE_KEYS[k]);
+            if (localStr) break;
+          }
+        }
+
+        var local = localStr ? JSON.parse(localStr) : null;
+
+        if (local && local.lancamentos && local.lancamentos.length > 0) {
+          estado = normalizarEstado(local);
+        } else if (local && Number(local.cofrinho) > 0) {
+          estado = normalizarEstado({ lancamentos: [], cofrinho: local.cofrinho });
+        } else if (embutido && embutido.lancamentos) {
+          estado = normalizarEstado(embutido);
+        }
+      } catch (e) {
+        mostrarAviso('Aviso ao ler dados salvos.');
+      }
+    }
+
+    function salvarLocal() {
+      gravarStorageSeguro(STORAGE_KEY, JSON.stringify(estado));
+      renderizar();
+    }
+
+    function parseValor(raw) {
+      var texto = raw === null || raw === undefined ? '' : String(raw);
+      var limpo = texto.replace(/\s+/g, '').replace(',', '.');
+      var num = parseFloat(limpo);
+      return isNaN(num) || !isFinite(num) ? NaN : num;
+    }
+
+    function formatarMoeda(valor) {
+      var num = Number(valor) || 0;
+      try {
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      } catch (e) {
+        return 'R$ ' + num.toFixed(2).replace('.', ',');
+      }
+    }
+
+    function adicionarLancamento(tipo) {
+      try {
+        var descEl = document.getElementById('descInput');
+        var valEl = document.getElementById('valorInput');
+        var mesEl = document.getElementById('filtroMes');
+        var anoEl = document.getElementById('filtroAno');
+
+        var nome = descEl ? descEl.value.replace(/^\s+|\s+$/g, '') : '';
+        var valor = valEl ? parseValor(valEl.value) : NaN;
+        var mes = mesEl ? parseInt(mesEl.value, 10) : 11;
+        var ano = anoEl ? parseInt(anoEl.value, 10) : 2026;
+
+        if (!nome) {
+          mostrarAviso('Digite o nome da entrada ou saída.');
+          return;
+        }
+        if (isNaN(valor) || valor <= 0) {
+          mostrarAviso('Digite um valor maior que zero.');
+          return;
+        }
+
+        estado.lancamentos.push({
+          id: new Date().getTime() + Math.floor(Math.random() * 1000),
+          tipo: tipo,
+          nome: nome,
+          valor: valor,
+          mes: isNaN(mes) ? 11 : mes,
+          ano: isNaN(ano) ? 2026 : ano,
+          confirmado: false
+        });
+
+        descEl.value = '';
+        valEl.value = '';
+        salvarLocal();
+      } catch (e) {
+        mostrarAviso('Erro ao adicionar: ' + e.message);
+      }
+    }
+
+    function alternarCheck(id) {
+      for (var i = 0; i < estado.lancamentos.length; i++) {
+        if (estado.lancamentos[i].id === id) {
+          estado.lancamentos[i].confirmado = !estado.lancamentos[i].confirmado;
+          break;
+        }
+      }
+      salvarLocal();
+    }
+
+    function removerLancamento(id) {
+      if (editandoId === id) editandoId = null;
+      var novaLista = [];
+      for (var i = 0; i < estado.lancamentos.length; i++) {
+        if (estado.lancamentos[i].id !== id) {
+          novaLista.push(estado.lancamentos[i]);
+        }
+      }
+      estado.lancamentos = novaLista;
+      salvarLocal();
+    }
+
+    function iniciarEdicao(id) {
+      editandoId = id;
+      renderizar();
+    }
+
+    function cancelarEdicao() {
+      editandoId = null;
+      renderizar();
+    }
+
+    function salvarEdicao(id) {
+      var nomeInput = document.getElementById('edit-nome-' + id);
+      var valorInput = document.getElementById('edit-valor-' + id);
+      if (!nomeInput || !valorInput) return;
+
+      var novoNome = nomeInput.value.replace(/^\s+|\s+$/g, '');
+      var novoValor = parseValor(valorInput.value);
+
+      if (!novoNome || isNaN(novoValor) || novoValor <= 0) {
+        mostrarAviso('Informe um nome e um valor válido.');
+        return;
+      }
+
+      for (var i = 0; i < estado.lancamentos.length; i++) {
+        if (estado.lancamentos[i].id === id) {
+          estado.lancamentos[i].nome = novoNome;
+          estado.lancamentos[i].valor = novoValor;
+        }
+      }
+
+      editandoId = null;
+      salvarLocal();
+    }
+
+    function toggleCofrinho() {
+      var box = document.getElementById('cofrinhoBox');
+      var btn = document.getElementById('btnToggleCofrinho');
+      if (!box || !btn) return;
+      var aberto = box.classList.toggle('open');
+      btn.textContent = aberto ? 'Ocultar Cofrinho' : 'Mostrar Cofrinho Guardado';
+    }
+
+    function alterarCofrinho(modo) {
+      var input = document.getElementById('inputCofrinho');
+      if (!input) return;
+      var val = parseValor(input.value);
+      if (isNaN(val) || val < 0) {
+        mostrarAviso('Digite um valor válido para o cofrinho.');
+        return;
+      }
+
+      var atual = Number(estado.cofrinho) || 0;
+      if (modo === 'add') {
+        estado.cofrinho = atual + val;
+      } else if (modo === 'sub') {
+        estado.cofrinho = Math.max(0, atual - val);
+      } else if (modo === 'set') {
+        estado.cofrinho = val;
+      }
+
+      input.value = '';
+      salvarLocal();
+    }
+
+    function renderizar() {
+      try {
+        var mesEl = document.getElementById('filtroMes');
+        var anoEl = document.getElementById('filtroAno');
+        var mesFiltro = mesEl ? parseInt(mesEl.value, 10) : 11;
+        var anoFiltro = anoEl ? parseInt(anoEl.value, 10) : 2026;
+
+        var tituloSaldo = document.getElementById('tituloSaldo');
+        if (tituloSaldo) {
+          tituloSaldo.textContent = 'Saldo Confirmado — ' + (NOMES_MESES[mesFiltro] || '') + ' / ' + anoFiltro;
+        }
+
+        var listaEntradas = document.getElementById('listaEntradas');
+        var listaSaidas = document.getElementById('listaSaidas');
+        if (!listaEntradas || !listaSaidas) return;
+
+        listaEntradas.innerHTML = '';
+        listaSaidas.innerHTML = '';
+
+        var somaEntradasConfirmadas = 0;
+        var somaSaidasConfirmadas = 0;
+        var somaEntradasPrevistas = 0;
+        var somaSaidasPrevistas = 0;
+
+        for (var i = 0; i < estado.lancamentos.length; i++) {
+          var item = estado.lancamentos[i];
+          if (Number(item.mes) !== mesFiltro || Number(item.ano) !== anoFiltro) {
+            continue;
+          }
+
+          var isIn = item.tipo === 'entrada';
+          var isChecked = Boolean(item.confirmado);
+          var valorNum = Number(item.valor) || 0;
+
+          if (isIn) {
+            somaEntradasPrevistas += valorNum;
+            if (isChecked) somaEntradasConfirmadas += valorNum;
+          } else {
+            somaSaidasPrevistas += valorNum;
+            if (isChecked) somaSaidasConfirmadas += valorNum;
+          }
+
+          var li = document.createElement('li');
+          li.className = 'tx-item ' + (isIn ? 'in' : 'out') + (isChecked ? ' checked' : '');
+
+          var topDiv = document.createElement('div');
+          topDiv.className = 'tx-top';
+
+          var btnCheck = document.createElement('button');
+          btnCheck.type = 'button';
+          btnCheck.className = 'btn-check ' + (isIn ? 'in' : 'out') + (isChecked ? ' active' : '');
+          btnCheck.title = isChecked ? 'Confirmado (toque para desmarcar)' : 'Pendente (toque para confirmar)';
+          btnCheck.textContent = isChecked ? '✓' : '';
+          (function(itemId) {
+            btnCheck.onclick = function() { alternarCheck(itemId); };
+          })(item.id);
+
+          var infoDiv = document.createElement('div');
+          infoDiv.className = 'tx-info';
+
+          var nomeDiv = document.createElement('div');
+          nomeDiv.className = 'tx-name';
+          nomeDiv.title = item.nome;
+          nomeDiv.textContent = item.nome;
+
+          var statusDiv = document.createElement('div');
+          statusDiv.className = 'tx-status';
+          statusDiv.textContent = isIn
+            ? (isChecked ? 'Recebido' : 'A receber')
+            : (isChecked ? 'Pago' : 'A pagar');
+
+          var valDiv = document.createElement('div');
+          valDiv.className = 'tx-val ' + (isIn ? 'in' : 'out');
+          valDiv.textContent = formatarMoeda(valorNum);
+
+          infoDiv.appendChild(nomeDiv);
+          infoDiv.appendChild(statusDiv);
+          infoDiv.appendChild(valDiv);
+
+          var actionsDiv = document.createElement('div');
+          actionsDiv.className = 'tx-actions';
+
+          var btnEdit = document.createElement('button');
+          btnEdit.type = 'button';
+          btnEdit.className = 'btn-icon edit';
+          btnEdit.title = 'Editar';
+          btnEdit.textContent = 'Editar';
+          (function(itemId) {
+            btnEdit.onclick = function() { iniciarEdicao(itemId); };
+          })(item.id);
+
+          var btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'btn-icon del';
+          btnDel.title = 'Apagar';
+          btnDel.textContent = 'X';
+          (function(itemId) {
+            btnDel.onclick = function() { removerLancamento(itemId); };
+          })(item.id);
+
+          actionsDiv.appendChild(btnEdit);
+          actionsDiv.appendChild(btnDel);
+
+          topDiv.appendChild(btnCheck);
+          topDiv.appendChild(infoDiv);
+          topDiv.appendChild(actionsDiv);
+          li.appendChild(topDiv);
+
+          if (editandoId === item.id) {
+            var editBox = document.createElement('div');
+            editBox.className = 'edit-box open';
+
+            var editNome = document.createElement('input');
+            editNome.type = 'text';
+            editNome.id = 'edit-nome-' + item.id;
+            editNome.value = item.nome;
+
+            var editValor = document.createElement('input');
+            editValor.type = 'number';
+            editValor.step = '0.01';
+            editValor.inputMode = 'decimal';
+            editValor.id = 'edit-valor-' + item.id;
+            editValor.value = String(valorNum);
+
+            var editBtns = document.createElement('div');
+            editBtns.className = 'edit-btns';
+
+            var btnSalvarEdit = document.createElement('button');
+            btnSalvarEdit.type = 'button';
+            btnSalvarEdit.className = 'btn-save-edit';
+            btnSalvarEdit.textContent = 'Salvar';
+            (function(itemId) {
+              btnSalvarEdit.onclick = function() { salvarEdicao(itemId); };
+            })(item.id);
+
+            var btnCancelarEdit = document.createElement('button');
+            btnCancelarEdit.type = 'button';
+            btnCancelarEdit.className = 'btn-cancel-edit';
+            btnCancelarEdit.textContent = 'Cancelar';
+            btnCancelarEdit.onclick = cancelarEdicao;
+
+            editBtns.appendChild(btnSalvarEdit);
+            editBtns.appendChild(btnCancelarEdit);
+
+            editBox.appendChild(editNome);
+            editBox.appendChild(editValor);
+            editBox.appendChild(editBtns);
+            li.appendChild(editBox);
+          }
+
+          if (isIn) listaEntradas.appendChild(li);
+          else listaSaidas.appendChild(li);
+        }
+
+        if (listaEntradas.children.length === 0) {
+          listaEntradas.innerHTML = '<div class="empty-msg">Nenhuma entrada</div>';
+        }
+        if (listaSaidas.children.length === 0) {
+          listaSaidas.innerHTML = '<div class="empty-msg">Nenhuma saída</div>';
+        }
+
+        var totEntEl = document.getElementById('totalEntradas');
+        var totSaiEl = document.getElementById('totalSaidas');
+        var prevEntEl = document.getElementById('previstoEntradas');
+        var prevSaiEl = document.getElementById('previstoSaidas');
+
+        if (totEntEl) totEntEl.textContent = formatarMoeda(somaEntradasConfirmadas);
+        if (totSaiEl) totSaiEl.textContent = formatarMoeda(somaSaidasConfirmadas);
+        if (prevEntEl) prevEntEl.textContent = 'Previsto: ' + formatarMoeda(somaEntradasPrevistas);
+        if (prevSaiEl) prevSaiEl.textContent = 'Previsto: ' + formatarMoeda(somaSaidasPrevistas);
+
+        var saldoConfirmado = somaEntradasConfirmadas - somaSaidasConfirmadas;
+        var saldoEl = document.getElementById('saldoDestaque');
+        if (saldoEl) {
+          saldoEl.textContent = formatarMoeda(saldoConfirmado);
+          saldoEl.className = 'balance-value ' + (saldoConfirmado >= 0 ? 'val-pos' : 'val-neg');
+        }
+
+        var saldoPrevisto = somaEntradasPrevistas - somaSaidasPrevistas;
+        var previstoEl = document.getElementById('saldoPrevisto');
+        if (previstoEl) {
+          previstoEl.textContent = formatarMoeda(saldoPrevisto);
+          previstoEl.className = 'forecast-value ' + (saldoPrevisto >= 0 ? 'val-pos' : 'val-neg');
+        }
+
+        var cofEl = document.getElementById('valorCofrinho');
+        if (cofEl) cofEl.textContent = formatarMoeda(estado.cofrinho);
+      } catch (e) {
+        mostrarAviso('Erro ao renderizar: ' + e.message);
+      }
+    }
+
+    function truncarTexto(ctx, texto, maxWidth) {
+      var str = String(texto || '');
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      while (str.length > 1 && ctx.measureText(str + '...').width > maxWidth) {
+        str = str.slice(0, -1);
+      }
+      return str + '...';
+    }
+
+    function gerarReciboJPG() {
+      try {
+        var mesFiltro = parseInt(document.getElementById('filtroMes').value, 10);
+        var anoFiltro = parseInt(document.getElementById('filtroAno').value, 10);
+        var nomeMes = NOMES_MESES[mesFiltro] || '';
+
+        var entradas = [];
+        var saidas = [];
+        var totalEntradasConf = 0;
+        var totalSaidasConf = 0;
+        var totalEntradasPrev = 0;
+        var totalSaidasPrev = 0;
+
+        for (var i = 0; i < estado.lancamentos.length; i++) {
+          var item = estado.lancamentos[i];
+          if (Number(item.mes) === mesFiltro && Number(item.ano) === anoFiltro) {
+            var v = Number(item.valor) || 0;
+            var ok = Boolean(item.confirmado);
+            if (item.tipo === 'entrada') {
+              entradas.push({ nome: item.nome, valor: v, confirmado: ok });
+              totalEntradasPrev += v;
+              if (ok) totalEntradasConf += v;
+            } else {
+              saidas.push({ nome: item.nome, valor: v, confirmado: ok });
+              totalSaidasPrev += v;
+              if (ok) totalSaidasConf += v;
+            }
+          }
+        }
+
+        var saldoConf = totalEntradasConf - totalSaidasConf;
+        var saldoPrev = totalEntradasPrev - totalSaidasPrev;
+        var linhasItens = Math.max(entradas.length, saidas.length, 1);
+        var largura = 800;
+        var altura = 400 + (linhasItens * 42);
+
+        var canvas = document.createElement('canvas');
+        canvas.width = largura;
+        canvas.height = altura;
+        var ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, largura, altura);
+
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, largura - 48, altura - 48);
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText('RECIBO MENSAL - FLUXO', 52, 82);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '24px sans-serif';
+        ctx.fillText('Referência: ' + nomeMes + ' / ' + anoFiltro, 52, 120);
+
+        ctx.fillStyle = '#141418';
+        ctx.fillRect(52, 144, largura - 104, 118);
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(52, 144, largura - 104, 118);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText('SALDO CONFIRMADO (COM CHECK)', 74, 174);
+
+        ctx.fillStyle = saldoConf >= 0 ? '#10b981' : '#ef4444';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(formatarMoeda(saldoConf), 74, 214);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '18px sans-serif';
+        ctx.fillText('Previsão (tudo marcado): ' + formatarMoeda(saldoPrev), 74, 246);
+
+        var yColTitle = 312;
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText('ENTRADAS', 52, yColTitle);
+
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText('SAÍDAS', 420, yColTitle);
+
+        var yStart = 350;
+        ctx.font = '20px sans-serif';
+
+        for (var r = 0; r < linhasItens; r++) {
+          var yLinha = yStart + (r * 42);
+
+          if (entradas[r]) {
+            var marcaIn = entradas[r].confirmado ? '[OK] ' : '[ ] ';
+            ctx.fillStyle = entradas[r].confirmado ? '#f4f4f5' : '#a1a1aa';
+            ctx.textAlign = 'left';
+            ctx.fillText(truncarTexto(ctx, marcaIn + entradas[r].nome, 195), 52, yLinha);
+            ctx.fillStyle = '#10b981';
+            ctx.textAlign = 'right';
+            ctx.fillText(formatarMoeda(entradas[r].valor), 380, yLinha);
+          } else if (r === 0) {
+            ctx.fillStyle = '#71717a';
+            ctx.textAlign = 'left';
+            ctx.fillText('Nenhuma entrada', 52, yLinha);
+          }
+
+          if (saidas[r]) {
+            var marcaOut = saidas[r].confirmado ? '[OK] ' : '[ ] ';
+            ctx.fillStyle = saidas[r].confirmado ? '#f4f4f5' : '#a1a1aa';
+            ctx.textAlign = 'left';
+            ctx.fillText(truncarTexto(ctx, marcaOut + saidas[r].nome, 195), 420, yLinha);
+            ctx.fillStyle = '#ef4444';
+            ctx.textAlign = 'right';
+            ctx.fillText(formatarMoeda(saidas[r].valor), 748, yLinha);
+          } else if (r === 0) {
+            ctx.fillStyle = '#71717a';
+            ctx.textAlign = 'left';
+            ctx.fillText('Nenhuma saída', 420, yLinha);
+          }
+        }
+
+        var yFooter = yStart + (linhasItens * 42) + 22;
+        ctx.strokeStyle = '#27272a';
+        ctx.beginPath();
+        ctx.moveTo(52, yFooter - 16);
+        ctx.lineTo(largura - 52, yFooter - 16);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText('ENTRADAS CONF. / PREV.', 52, yFooter + 8);
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(formatarMoeda(totalEntradasConf) + ' / ' + formatarMoeda(totalEntradasPrev), 52, yFooter + 36);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText('SAÍDAS CONF. / PREV.', 420, yFooter + 8);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(formatarMoeda(totalSaidasConf) + ' / ' + formatarMoeda(totalSaidasPrev), 420, yFooter + 36);
+
+        var jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
+        var a = document.createElement('a');
+        a.href = jpgUrl;
+        a.download = 'recibo_' + nomeMes.toLowerCase() + '_' + anoFiltro + '.jpg';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        mostrarAviso('Recibo JPG gerado!');
+      } catch (e) {
+        mostrarAviso('Não foi possível gerar o JPG.');
+      }
+    }
+
+    function baixarArquivoAtualizado() {
+      var scriptDados = document.getElementById('embedded-data');
+      if (scriptDados) {
+        scriptDados.textContent = JSON.stringify(estado);
+      }
+
+      var htmlCompleto = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      var blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'fluxo.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    carregarDados();
+    renderizar();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+  </script>
+
+</body></html>
