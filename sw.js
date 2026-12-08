@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fluxo-cache-v1';
+const CACHE_NAME = 'fluxo-cache-v1.01';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
