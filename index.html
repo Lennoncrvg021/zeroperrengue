@@ -334,6 +334,83 @@
       line-height: 1.35;
     }
 
+    .metas { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+
+    .goal-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .goal-card:active { transform: scale(0.99); }
+    .goal-card.done { border-color: rgba(16, 185, 129, 0.5); }
+    .goal-card.done .progress.goal > span { background: var(--green); }
+    .goal-head .amt { font-size: 0.86rem; color: var(--amber); font-weight: 800; white-space: nowrap; }
+    .goal-card.done .goal-head .amt { color: var(--green); }
+    .goal-card .goal-hint, .goal-box .goal-hint { margin-top: 2px; }
+
+    .livre-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+      margin: 6px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .livre-head small { color: var(--muted); }
+    .livre-head strong { font-variant-numeric: tabular-nums; }
+
+    .emoji-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .emoji-opt {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 1.25rem;
+    }
+
+    .emoji-opt.on { border-color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+
+    .divider-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .diag-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .diag-item:first-child { border-top: none; }
+    .diag-item .st { width: 22px; flex-shrink: 0; text-align: center; font-weight: 900; }
+    .diag-item .st.ok { color: var(--green); }
+    .diag-item .st.fail { color: var(--red); }
+    .diag-item .st.warn { color: var(--amber); }
+    .diag-item small { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; line-height: 1.4; }
+
+    .diag-tip {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
     .row-3 {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -915,7 +992,9 @@
       <span class="summary-right"><span class="piggy-total" id="valorCofrinho">R$ 0,00</span><span class="chev">▼</span></span>
     </summary>
     <div class="details-body">
-      <div class="goal-box" id="metaBox"></div>
+      <div class="metas" id="listaMetas"></div>
+      <button type="button" class="btn amber-outline block" onclick="abrirMeta(null)">🎯 Nova meta</button>
+      <div class="livre-head"><span>Saldo livre <small>(fora das metas)</small></span><strong id="valorLivre">R$ 0,00</strong></div>
       <div class="field money-input" style="margin-bottom:8px">
         <span>R$</span>
         <input type="text" inputmode="decimal" id="inputCofrinho" placeholder="0,00" aria-label="Valor do cofrinho" autocomplete="off">
@@ -1032,6 +1111,7 @@
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Mais opções">
       <div class="grabber"></div>
       <div class="menu-list">
+        <button type="button" class="menu-item" id="menuInstalar" onclick="instalarApp()"><span class="e">📲</span><span>Instalar app<small>Ícone na tela inicial, abre em tela cheia</small></span></button>
         <button type="button" class="menu-item" onclick="trocarSheet('sheetLembretes')"><span class="e">🔔</span><span>Lembretes e notificações<small>Avisos de vencimento e calendário</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); gerarReciboJPG()"><span class="e">🧾</span><span>Recibo do mês (JPG)<small>Imagem para compartilhar</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); exportarJSON()"><span class="e">💾</span><span>Exportar backup<small>Arquivo .json com todos os dados</small></span></button>
@@ -1086,20 +1166,36 @@
 
   <!-- ===== Sheet: meta ===== -->
   <div class="sheet" id="sheetMeta" onclick="fundoSheet(event)">
-    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Meta do cofrinho">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="metaTitulo">
       <div class="grabber"></div>
       <div class="sheet-head">
-        <h2>Meta do cofrinho</h2>
+        <h2 id="metaTitulo">Nova meta</h2>
         <button type="button" class="close-x" onclick="fecharSheets()" aria-label="Fechar">✕</button>
       </div>
       <div class="form">
+        <div id="metaMov" style="display:none">
+          <div class="goal-box" id="metaMovInfo"></div>
+          <div class="field money-input" style="margin-bottom:8px">
+            <span>R$</span>
+            <input type="text" inputmode="decimal" id="mMov" placeholder="0,00" aria-label="Valor para guardar ou tirar" autocomplete="off">
+          </div>
+          <div class="row-2">
+            <button type="button" class="btn amber" onclick="movimentarMeta(1)">+ Guardar</button>
+            <button type="button" class="btn" onclick="movimentarMeta(-1)">− Tirar</button>
+          </div>
+        </div>
+        <div class="divider-label" id="metaEditarLabel" style="display:none">Editar meta</div>
+        <div>
+          <span class="field-label">Ícone</span>
+          <div class="emoji-row" id="mEmojis"></div>
+        </div>
         <div class="field">
           <label for="mNome">Para quê?</label>
           <input type="text" id="mNome" placeholder="Ex: Viagem, Reserva de emergência" autocomplete="off">
         </div>
         <div class="row-2">
           <div class="field">
-            <label for="mValor">Quanto</label>
+            <label for="mValor">Quanto quer juntar</label>
             <div class="money-input"><span>R$</span><input type="text" inputmode="decimal" id="mValor" placeholder="0,00" autocomplete="off"></div>
           </div>
           <div class="field">
@@ -1107,9 +1203,30 @@
             <input type="date" id="mData">
           </div>
         </div>
+        <div class="field" id="blocoInicial">
+          <label for="mInicial">Já tenho guardado (opcional)</label>
+          <div class="money-input"><span>R$</span><input type="text" inputmode="decimal" id="mInicial" placeholder="0,00" autocomplete="off"></div>
+        </div>
         <p class="hint">A data é opcional. Com ela, o app calcula quanto guardar por mês.</p>
-        <button type="button" class="btn amber block" onclick="salvarMeta()">Salvar meta</button>
-        <button type="button" class="btn danger-text block" id="btnRemoverMeta" onclick="removerMeta()">Remover meta</button>
+        <button type="button" class="btn amber block" id="btnSalvarMeta" onclick="salvarMeta()">Criar meta</button>
+        <button type="button" class="btn danger-text block" id="btnRemoverMeta" onclick="excluirMeta()">Excluir meta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Sheet: instalar ===== -->
+  <div class="sheet" id="sheetInstalar" onclick="fundoSheet(event)">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Instalar o app">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h2>Instalar o app</h2>
+        <button type="button" class="close-x" onclick="fecharSheets()" aria-label="Fechar">✕</button>
+      </div>
+      <div class="form">
+        <div id="diagLista"></div>
+        <div class="diag-tip" id="diagDica"></div>
+        <button type="button" class="btn primary block" id="btnInstalarAgora" onclick="instalarApp()" style="display:none">📲 Instalar agora</button>
+        <button type="button" class="btn block" onclick="diagnosticarInstalacao()">Verificar de novo</button>
       </div>
     </div>
   </div>
@@ -1179,7 +1296,7 @@
     let toastTimer = null;
 
     function estadoVazio() {
-      return { versao: VERSAO_DADOS, lancamentos: [], cofrinho: 0, meta: null, recorrencias: [], config: { diasAntes: DIAS_ANTES_PADRAO } };
+      return { versao: VERSAO_DADOS, lancamentos: [], cofrinho: 0, metas: [], recorrencias: [], config: { diasAntes: DIAS_ANTES_PADRAO } };
     }
 
     const $ = (id) => document.getElementById(id);
@@ -1256,7 +1373,7 @@
       let t = String(raw == null ? '' : raw).replace(/[R$\s]/g, '');
       if (!t) return NaN;
       if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
-      else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, '');
+      else if ((t.match(/\./g) || []).length > 1 || /^\d{1,3}\.\d{3}$/.test(t)) t = t.replace(/\./g, ''); // "2.500" = dois mil e quinhentos
       const n = Number(t);
       return isFinite(n) ? Math.round(n * 100) : NaN;
     }
@@ -1338,12 +1455,26 @@
       }
 
       novo.cofrinho = Math.max(0, conv(raw.cofrinho));
-      if (raw.meta && conv(raw.meta.valor) > 0) {
-        novo.meta = {
-          nome: String(raw.meta.nome || '').trim(),
-          valor: conv(raw.meta.valor),
+      if (Array.isArray(raw.metas)) {
+        for (const m of raw.metas) {
+          if (!m || conv(m.valor) <= 0) continue;
+          novo.metas.push({
+            id: Number(m.id) || gerarId(),
+            nome: String(m.nome || '').trim(),
+            emoji: typeof m.emoji === 'string' && m.emoji ? m.emoji : '🎯',
+            valor: conv(m.valor),
+            guardado: Math.max(0, conv(m.guardado)),
+            data: parseISO(m.data) ? m.data : null
+          });
+        }
+      } else if (raw.meta && conv(raw.meta.valor) > 0) {
+        // versão anterior: uma meta só, que acompanhava o cofrinho inteiro
+        novo.metas.push({
+          id: gerarId(), nome: String(raw.meta.nome || '').trim(), emoji: '🎯',
+          valor: conv(raw.meta.valor), guardado: novo.cofrinho,
           data: parseISO(raw.meta.data) ? raw.meta.data : null
-        };
+        });
+        novo.cofrinho = 0;
       }
       const da = raw.config ? Number(raw.config.diasAntes) : NaN;
       novo.config.diasAntes = isNaN(da) ? DIAS_ANTES_PADRAO : da;
@@ -1390,7 +1521,7 @@
           for (const k of PREV_STORAGE_KEYS) { localStr = lerStorage(k); if (localStr) break; }
         }
         const local = localStr ? JSON.parse(localStr) : null;
-        const temDados = (d) => d && ((d.lancamentos && d.lancamentos.length) || Number(d.cofrinho) > 0 || (d.recorrencias && d.recorrencias.length));
+        const temDados = (d) => d && ((d.lancamentos && d.lancamentos.length) || Number(d.cofrinho) > 0 || (d.recorrencias && d.recorrencias.length) || (d.metas && d.metas.length) || d.meta);
 
         if (temDados(local)) estado = normalizarEstado(local);
         else if (temDados(embutido)) estado = normalizarEstado(embutido);
@@ -1791,6 +1922,7 @@
     }
 
     function atualizarMenu() {
+      $('menuInstalar').style.display = ehInstalado() ? 'none' : '';
       const n = estado.recorrencias.length;
       $('menuRecQtd').textContent = n ? n + ' ativo(s)' : 'Nenhum';
     }
@@ -1798,6 +1930,14 @@
     /* =====================================================
        Cofrinho e meta
        ===================================================== */
+    const EMOJIS_META = ['🎯', '✈️', '🏖️', '🏠', '🚗', '🛡️', '🎓', '💍', '🎁', '💻', '📱', '🐶'];
+    let metaEditando = null;
+    let metaEmoji = '🎯';
+
+    const totalMetas = (est) => est.metas.reduce((s, m) => s + m.guardado, 0);
+    const totalCofrinho = (est) => est.cofrinho + totalMetas(est);
+    const acharMeta = (id) => estado.metas.find((m) => m.id === id) || null;
+
     function alterarCofrinho(modo) {
       const input = $('inputCofrinho');
       const val = parseCentavos(input.value);
@@ -1808,52 +1948,12 @@
       else estado.cofrinho = val;
       input.value = '';
       input.blur();
-      const meta = estado.meta;
-      if (meta && atual < meta.valor && estado.cofrinho >= meta.valor) mostrarAviso('🎉 Meta alcançada!');
       salvar();
     }
 
-    function abrirMeta() {
-      const m = estado.meta;
-      $('mNome').value = m ? m.nome : '';
-      $('mValor').value = m ? centavosParaInput(m.valor) : '';
-      $('mData').value = m && m.data ? m.data : '';
-      $('btnRemoverMeta').style.display = m ? '' : 'none';
-      abrirSheet('sheetMeta');
-    }
-
-    function salvarMeta() {
-      const valor = parseCentavos($('mValor').value);
-      if (isNaN(valor) || valor <= 0) { mostrarAviso('Digite o valor da meta.'); return; }
-      const data = parseISO($('mData').value) ? $('mData').value : null;
-      estado.meta = { nome: $('mNome').value.trim(), valor, data };
-      fecharSheets();
-      salvar();
-      mostrarAviso('Meta salva');
-    }
-
-    function removerMeta() {
-      estado.meta = null;
-      fecharSheets();
-      salvar();
-    }
-
-    function renderizarCofrinho() {
-      $('valorCofrinho').textContent = moeda(estado.cofrinho);
-      const box = $('metaBox');
-      box.innerHTML = '';
-      const m = estado.meta;
-      if (!m) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'link-btn';
-        b.textContent = '🎯 Criar uma meta de economia';
-        b.onclick = abrirMeta;
-        box.appendChild(b);
-        return;
-      }
-      const pct = Math.min(100, Math.round((estado.cofrinho / m.valor) * 100));
-      const falta = Math.max(0, m.valor - estado.cofrinho);
+    function infoMeta(m) {
+      const pct = Math.min(100, Math.round((m.guardado / m.valor) * 100));
+      const falta = Math.max(0, m.valor - m.guardado);
       let dica;
       if (falta === 0) {
         dica = '🎉 Meta alcançada!';
@@ -1863,22 +1963,125 @@
         const meses = (fim.getFullYear() - hoje.getFullYear()) * 12 + (fim.getMonth() - hoje.getMonth()) + (fim.getDate() >= hoje.getDate() ? 1 : 0);
         const rotuloData = MESES_CURTOS[fim.getMonth()] + '/' + fim.getFullYear();
         dica = meses > 0
-          ? 'Faltam ' + moeda(falta) + ' · guarde ' + moeda(Math.ceil(falta / meses)) + ' por mês até ' + rotuloData
+          ? 'Faltam ' + moeda(falta) + ' · guarde ' + moeda(Math.ceil(falta / meses)) + '/mês até ' + rotuloData
           : 'Faltam ' + moeda(falta) + ' · o prazo (' + rotuloData + ') já passou';
       } else {
         dica = 'Faltam ' + moeda(falta);
       }
-      box.innerHTML =
-        '<div class="goal-head"><strong></strong><button type="button" class="link-btn">Editar</button></div>' +
+      return { pct, falta, dica };
+    }
+
+    function preencherCardMeta(el, m) {
+      const inf = infoMeta(m);
+      el.innerHTML =
+        '<div class="goal-head"><strong></strong><span class="amt"></span></div>' +
         '<div class="progress goal"><span></span></div>' +
-        '<div class="progress-caption"><span class="a"></span><span class="b"></span></div>' +
+        '<div class="progress-caption"><span class="cap"></span></div>' +
         '<p class="goal-hint"></p>';
-      box.querySelector('strong').textContent = '🎯 ' + (m.nome || 'Meta');
-      box.querySelector('.link-btn').onclick = abrirMeta;
-      box.querySelector('.progress span').style.width = pct + '%';
-      box.querySelector('.a').textContent = moeda(estado.cofrinho) + ' de ' + moeda(m.valor);
-      box.querySelector('.b').textContent = pct + '%';
-      box.querySelector('.goal-hint').textContent = dica;
+      el.querySelector('strong').textContent = m.emoji + ' ' + (m.nome || 'Meta');
+      el.querySelector('.amt').textContent = inf.pct + '%';
+      el.querySelector('.cap').textContent = moeda(m.guardado) + ' de ' + moeda(m.valor);
+      el.querySelector('.progress span').style.width = inf.pct + '%';
+      el.querySelector('.goal-hint').textContent = inf.dica;
+      el.classList.toggle('done', inf.falta === 0);
+    }
+
+    function desenharEmojisMeta() {
+      const box = $('mEmojis');
+      box.innerHTML = '';
+      for (const e of EMOJIS_META) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'emoji-opt' + (e === metaEmoji ? ' on' : '');
+        b.textContent = e;
+        b.setAttribute('aria-label', 'Ícone ' + e);
+        b.onclick = () => { metaEmoji = e; desenharEmojisMeta(); };
+        box.appendChild(b);
+      }
+    }
+
+    function abrirMeta(id) {
+      metaEditando = id;
+      const m = id ? acharMeta(id) : null;
+      metaEmoji = m ? m.emoji : '🎯';
+      $('metaTitulo').textContent = m ? (m.emoji + ' ' + (m.nome || 'Meta')) : 'Nova meta';
+      $('mNome').value = m ? m.nome : '';
+      $('mValor').value = m ? centavosParaInput(m.valor) : '';
+      $('mData').value = m && m.data ? m.data : '';
+      $('mInicial').value = '';
+      $('mMov').value = '';
+      $('metaMov').style.display = m ? '' : 'none';
+      $('metaEditarLabel').style.display = m ? '' : 'none';
+      $('blocoInicial').style.display = m ? 'none' : '';
+      $('btnRemoverMeta').style.display = m ? '' : 'none';
+      $('btnSalvarMeta').textContent = m ? 'Salvar alterações' : 'Criar meta';
+      if (m) $('metaMovInfo').className = 'goal-box', preencherCardMeta($('metaMovInfo'), m);
+      desenharEmojisMeta();
+      abrirSheet('sheetMeta');
+    }
+
+    function movimentarMeta(sinal) {
+      const m = acharMeta(metaEditando);
+      if (!m) return;
+      const val = parseCentavos($('mMov').value);
+      if (isNaN(val) || val <= 0) { mostrarAviso('Digite um valor.'); $('mMov').focus(); return; }
+      const antes = m.guardado;
+      m.guardado = Math.max(0, antes + sinal * val);
+      $('mMov').value = '';
+      preencherCardMeta($('metaMovInfo'), m);
+      salvar();
+      if (antes < m.valor && m.guardado >= m.valor) mostrarAviso('🎉 Meta “' + (m.nome || 'Meta') + '” alcançada!');
+      else mostrarAviso((sinal > 0 ? 'Guardado ' : 'Retirado ') + moeda(val));
+    }
+
+    function salvarMeta() {
+      const valor = parseCentavos($('mValor').value);
+      if (isNaN(valor) || valor <= 0) { mostrarAviso('Digite quanto quer juntar.'); $('mValor').focus(); return; }
+      const nome = $('mNome').value.trim();
+      if (!nome) { mostrarAviso('Dê um nome para a meta.'); $('mNome').focus(); return; }
+      const data = parseISO($('mData').value) ? $('mData').value : null;
+      const m = metaEditando ? acharMeta(metaEditando) : null;
+      if (m) {
+        Object.assign(m, { nome, valor, data, emoji: metaEmoji });
+        mostrarAviso('Meta atualizada');
+      } else {
+        const inicial = parseCentavos($('mInicial').value);
+        estado.metas.push({ id: gerarId(), nome, emoji: metaEmoji, valor, guardado: isNaN(inicial) ? 0 : Math.max(0, inicial), data });
+        mostrarAviso('Meta criada');
+        $('cofrinhoDetails').open = true;
+      }
+      fecharSheets();
+      salvar();
+    }
+
+    function excluirMeta() {
+      const m = acharMeta(metaEditando);
+      if (!m) return;
+      perguntar('Excluir meta?',
+        m.guardado > 0
+          ? 'Os ' + moeda(m.guardado) + ' guardados em “' + (m.nome || 'Meta') + '” vão para o saldo livre do cofrinho.'
+          : '“' + (m.nome || 'Meta') + '” será apagada.',
+        [{ texto: 'Excluir meta', classe: 'red', fecharTudo: true, acao: () => {
+          estado.cofrinho += m.guardado;
+          estado.metas = estado.metas.filter((x) => x !== m);
+          salvar();
+          mostrarAviso('Meta excluída');
+        } }]);
+    }
+
+    function renderizarCofrinho() {
+      $('valorCofrinho').textContent = moeda(totalCofrinho(estado));
+      $('valorLivre').textContent = moeda(estado.cofrinho);
+      const box = $('listaMetas');
+      box.innerHTML = '';
+      for (const m of estado.metas) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'goal-card';
+        preencherCardMeta(b, m);
+        b.onclick = () => abrirMeta(m.id);
+        box.appendChild(b);
+      }
     }
 
     /* =====================================================
@@ -2203,7 +2406,7 @@
           return;
         }
         perguntar('Importar backup?',
-          'O arquivo tem ' + novo.lancamentos.length + ' lançamento(s) e ' + moeda(novo.cofrinho) + ' no cofrinho. ' +
+          'O arquivo tem ' + novo.lancamentos.length + ' lançamento(s), ' + novo.metas.length + ' meta(s) e ' + moeda(totalCofrinho(novo)) + ' no cofrinho. ' +
           'Os dados atuais deste aparelho (' + estado.lancamentos.length + ' lançamentos) serão substituídos.',
           [{ texto: 'Substituir pelos dados do arquivo', classe: 'primary', acao: () => {
             estado = novo;
@@ -2403,6 +2606,133 @@
     }
 
     /* =====================================================
+       Instalação (PWA)
+       ===================================================== */
+    let promptInstalacao = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      promptInstalacao = e;
+      if ($('sheetInstalar').classList.contains('open')) diagnosticarInstalacao();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      promptInstalacao = null;
+      mostrarAviso('App instalado! 🎉');
+    });
+
+    function instalarApp() {
+      if (promptInstalacao) {
+        const p = promptInstalacao;
+        promptInstalacao = null;
+        if (pilhaSheets.length) fecharSheets();
+        p.prompt();
+        p.userChoice.then((c) => { if (c.outcome !== 'accepted') mostrarAviso('Instalação cancelada'); }).catch(noop);
+        return;
+      }
+      if (pilhaSheets.length) trocarSheet('sheetInstalar'); else abrirSheet('sheetInstalar');
+      diagnosticarInstalacao();
+    }
+
+    async function diagnosticarInstalacao() {
+      const lista = $('diagLista');
+      const dica = $('diagDica');
+      lista.innerHTML = '<div class="diag-item"><span class="st">⏳</span><span>Verificando…</span></div>';
+      dica.textContent = '';
+      const itens = [];
+      const add = (ok, titulo, detalhe) => itens.push({ ok, titulo, detalhe: detalhe || '' });
+      const ua = navigator.userAgent;
+
+      if (ehInstalado()) add(true, 'Você já está usando o app instalado');
+
+      const navInterno = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Telegram|; wv\)/i.test(ua);
+      if (navInterno) add(false, 'Aberto dentro de outro app', 'Links abertos pelo WhatsApp, Instagram etc. usam um navegador interno que não instala apps. Toque em ⋮ → “Abrir no Chrome”.');
+      else add(true, 'Navegador compatível');
+
+      const proto = location.protocol;
+      const host = location.hostname;
+      const ehLocal = host === 'localhost' || host === '127.0.0.1';
+      if (proto === 'file:') add(false, 'Aberto como arquivo do aparelho', 'Abrir o .html direto do celular só permite criar atalho. Para instalar, o app precisa estar hospedado num endereço https:// (veja a dica abaixo).');
+      else if (proto !== 'https:' && !ehLocal) add(false, 'Endereço sem https', 'O navegador só instala apps servidos por https://.');
+      else add(true, 'Endereço seguro (https)');
+
+      try {
+        const r = await fetch('manifest.json', { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const m = await r.json();
+        const icons = Array.isArray(m.icons) ? m.icons : [];
+        const ehAny = (i) => !i.purpose || /\bany\b/.test(i.purpose);
+        const acharIcone = (tam) => icons.find((i) => String(i.sizes || '').split(/\s+/).includes(tam) && ehAny(i));
+        const faltas = [];
+        if (!(m.name || m.short_name)) faltas.push('name');
+        if (!m.start_url) faltas.push('start_url');
+        if (!['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].includes(m.display)) faltas.push('display');
+        if (!acharIcone('192x192')) faltas.push('ícone de 192px');
+        if (!acharIcone('512x512')) faltas.push('ícone de 512px');
+        if (faltas.length) {
+          add(false, 'manifest.json incompleto', 'Faltando: ' + faltas.join(', ') + '. Confira se você enviou o manifest.json novo.');
+        } else {
+          const carregar = (src, px) => new Promise((res) => {
+            const im = new Image();
+            im.onload = () => res(im.naturalWidth === px && im.naturalHeight === px);
+            im.onerror = () => res(false);
+            im.src = new URL(src, r.url).href + (src.includes('?') ? '&' : '?') + 'v=' + Date.now();
+          });
+          const i192 = acharIcone('192x192'), i512 = acharIcone('512x512');
+          const [ok192, ok512] = await Promise.all([carregar(i192.src, 192), carregar(i512.src, 512)]);
+          if (ok192 && ok512) add(true, 'Manifest e ícones ok');
+          else add(false, 'Ícone faltando ou com tamanho errado', [ok192 ? '' : i192.src, ok512 ? '' : i512.src].filter(Boolean).join(' e ') + ' — envie esses arquivos para a mesma pasta do index.html.');
+        }
+      } catch (e) {
+        add(false, 'Não encontrei o manifest.json', proto === 'file:' ? 'Esperado ao abrir como arquivo.' : 'Envie o manifest.json para a mesma pasta do index.html.');
+      }
+
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker) {
+        add(null, 'Modo offline indisponível neste navegador', 'O app funciona, mas precisa de internet para abrir.');
+      } else {
+        const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+        if (navigator.serviceWorker.controller) add(true, 'Modo offline ativo');
+        else if (reg) add(null, 'Modo offline ativando', 'Feche e abra a página de novo.');
+        else add(null, 'Modo offline não ativou', 'Confira se o sw.js está na mesma pasta do index.html.');
+      }
+
+      lista.innerHTML = '';
+      for (const it of itens) {
+        const row = document.createElement('div');
+        row.className = 'diag-item';
+        row.innerHTML = '<span class="st"></span><span><span class="t"></span><small></small></span>';
+        const st = row.querySelector('.st');
+        st.className = 'st ' + (it.ok === true ? 'ok' : it.ok === false ? 'fail' : 'warn');
+        st.textContent = it.ok === true ? '✓' : it.ok === false ? '✕' : '!';
+        row.querySelector('.t').textContent = it.titulo;
+        row.querySelector('small').textContent = it.detalhe;
+        lista.appendChild(row);
+      }
+
+      const falhou = itens.some((i) => i.ok === false);
+      $('btnInstalarAgora').style.display = promptInstalacao ? '' : 'none';
+      let txt;
+      if (ehInstalado()) {
+        txt = 'Tudo certo: o app já está instalado neste aparelho.';
+      } else if (promptInstalacao) {
+        txt = 'Pronto para instalar! Toque no botão abaixo.';
+      } else if (proto === 'file:' || (proto !== 'https:' && !ehLocal)) {
+        txt = 'Hospede a pasta do app num endereço https gratuito, como GitHub Pages, Netlify ou Cloudflare Pages, e abra esse endereço no Chrome. ' +
+          'Antes de trocar de endereço, use “Exportar backup” aqui e depois “Importar backup” no endereço novo: cada endereço guarda os dados separadamente.';
+      } else if (falhou) {
+        txt = 'Corrija os itens marcados com ✕ e toque em “Verificar de novo”.';
+      } else if (ehIOS()) {
+        txt = 'No iPhone: toque em Compartilhar (quadrado com seta) → “Adicionar à Tela de Início”.';
+      } else if (/SamsungBrowser/i.test(ua)) {
+        txt = 'No Samsung Internet: toque em ≡ → “Adicionar página a” → “Tela inicial”. Se aparecer só como atalho, abra o site no Chrome e use ⋮ → “Instalar app”.';
+      } else {
+        txt = 'Os requisitos estão ok. No Chrome, toque em ⋮ → “Instalar app”. ' +
+          'Se só aparecer “Adicionar à tela inicial” ou “Criar atalho”, a versão antiga do app ficou guardada: feche a aba e abra de novo duas vezes, ou limpe os dados do site (cadeado na barra de endereço → Configurações do site → Limpar e redefinir). Faça um backup antes de limpar.';
+      }
+      dica.textContent = txt;
+    }
+
+    /* =====================================================
        Recibo JPG
        ===================================================== */
     function truncarTexto(ctx, texto, maxWidth) {
@@ -2521,6 +2851,7 @@
       });
       $('fNome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('fValor').focus(); } });
       $('fValor').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvarForm(); } });
+      $('mMov').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); movimentarMeta(1); } });
       $('inputCofrinho').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); alterarCofrinho('add'); } });
 
       renderizar();

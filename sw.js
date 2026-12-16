@@ -1,5 +1,5 @@
 // Troque a versão sempre que publicar mudanças no app.
-const CACHE_NAME = 'zp-cache-v3';
+const CACHE_NAME = 'zp-cache-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const DIAS_ANTES_PADRAO = 3;
 const LIMITE_VENCIDOS_DIAS = 30;
@@ -27,36 +27,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Páginas: tenta a rede primeiro (pega versão nova), cai no cache se offline.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copia));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // Demais arquivos: responde do cache e atualiza em segundo plano.
+  // Sempre tenta a rede primeiro (assim o app, o manifest e os ícones nunca ficam
+  // presos numa versão velha) e usa o cache só quando estiver offline.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const rede = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copia));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || rede;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res.ok) {
+          const copia = res.clone();
+          const chave = req.mode === 'navigate' ? './index.html' : req;
+          caches.open(CACHE_NAME).then((c) => c.put(chave, copia));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true })
+        .then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+        .then((r) => r || Response.error()))
   );
 });
 
