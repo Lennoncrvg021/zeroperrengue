@@ -1,5 +1,7 @@
-// Troque a versão sempre que publicar mudanças no app.
-const CACHE_NAME = 'zp-cache-v5';
+// Troque a versão sempre que publicar mudanças no app (igual à VERSAO_APP do index.html).
+// O app lê esta linha para saber se há versão nova publicada.
+const VERSAO_APP = '5.1.0';
+const CACHE_NAME = 'zp-cache-v' + VERSAO_APP;
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const DIAS_ANTES_PADRAO = 3;
 const LIMITE_VENCIDOS_DIAS = 30;

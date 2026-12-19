@@ -251,6 +251,23 @@
     }
 
     /* Alertas */
+    /* Aviso de nova versão */
+    .update-card { display: none; align-items: center; gap: 10px; border-color: rgba(59, 130, 246, 0.5); padding: 10px 10px 10px 14px; }
+    .update-card.show { display: flex; }
+    .update-card .txt { flex: 1; min-width: 0; font-size: 0.9rem; line-height: 1.35; }
+    .update-card .txt small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .update-card .btn { flex-shrink: 0; min-height: 44px; padding: 0 16px; }
+
+    /* Versão e novidades */
+    .versao-rodape { text-align: center; color: var(--faint); font-size: 0.78rem; padding: 14px 0 2px; }
+    .novidade { padding: 12px 0; border-top: 1px solid var(--border); }
+    .novidade:first-child { border-top: none; padding-top: 0; }
+    .novidade h3 { font-size: 0.95rem; font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+    .novidade h3 small { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .novidade .atual { color: var(--accent); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .novidade ul { margin: 6px 0 0 18px; color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+    .novidade li + li { margin-top: 4px; }
+
     .alert-card { border-color: rgba(245, 158, 11, 0.45); display: none; padding: 10px 14px; }
     .alert-card.show { display: block; }
     .alert-card .card-title { color: var(--amber); display: flex; justify-content: space-between; margin-bottom: 2px; }
@@ -966,6 +983,12 @@
     </div>
   </header>
 
+  <!-- Nova versão -->
+  <section class="card update-card" id="atualizacaoCard" aria-live="polite">
+    <span class="txt"><span id="atualizacaoTitulo">Nova versão disponível</span><small>Seus dados continuam no aparelho.</small></span>
+    <button type="button" class="btn primary" onclick="aplicarAtualizacao()">Atualizar</button>
+  </section>
+
   <!-- Alertas -->
   <section class="card alert-card" id="alertaCard" aria-live="polite">
     <div class="card-title"><span>Atenção aos vencimentos</span><span id="alertaQtd"></span></div>
@@ -1119,7 +1142,22 @@
         <button type="button" class="menu-item" id="menuDesfazerImport" style="display:none" onclick="pedirDesfazerImportacao()"><span class="e">↩️</span><span>Desfazer importação<small id="menuDesfazerImportInfo">Volta aos dados de antes</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); baixarArquivoAtualizado()"><span class="e">📄</span><span>Cópia offline (.html)<small>O app inteiro com seus dados dentro</small></span></button>
         <button type="button" class="menu-item" onclick="trocarSheet('sheetRecorrencias')"><span class="e">🔁</span><span>Lançamentos que se repetem<small id="menuRecQtd">Nenhum</small></span></button>
+        <button type="button" class="menu-item" onclick="abrirNovidades()"><span class="e">✨</span><span>Novidades<small>O que mudou em cada versão</small></span></button>
+        <button type="button" class="menu-item" onclick="verificarAtualizacao(true)"><span class="e">🔄</span><span>Verificar atualização<small id="menuVerificarInfo">Confere se há versão nova</small></span></button>
       </div>
+      <p class="versao-rodape" id="versaoRodape"></p>
+    </div>
+  </div>
+
+  <!-- ===== Sheet: novidades ===== -->
+  <div class="sheet" id="sheetNovidades" onclick="fundoSheet(event)">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Novidades">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h2>Novidades</h2>
+        <button type="button" class="close-x" onclick="fecharSheets()" aria-label="Fechar">✕</button>
+      </div>
+      <div id="listaNovidades"></div>
     </div>
   </div>
 
@@ -1264,6 +1302,24 @@
     /* =====================================================
        Constantes
        ===================================================== */
+    // Versão do app no formato vX.Y.Z. Ao publicar: subir aqui, no sw.js (VERSAO_APP)
+    // e acrescentar a entrada em NOVIDADES.
+    const VERSAO_APP = '5.1.0';
+    const NOVIDADES = [
+      { versao: '5.1.0', data: '2026-12-19', itens: [
+        'A versão do app aparece no fim do menu ⋯.',
+        'Aviso de “Nova versão disponível” com o botão Atualizar quando houver versão publicada mais nova.',
+        'Menu → Verificar atualização, para conferir na hora se você está na última versão.',
+        'Esta tela de Novidades.'
+      ] },
+      { versao: '5.0.0', data: '2026-12-19', itens: [
+        'Dados danificados não são mais apagados: o app guarda o original e tenta recuperar pela cópia interna.',
+        'Desfazer importação no menu, com os dados de antes guardados.',
+        'App instalado e aba do Chrome abertos juntos não apagam mais o que o outro salvou.',
+        'Toque duplo em Adicionar, Excluir meta e confirmações não repete mais a ação.',
+        'A cópia offline (.html) não quebra mais com nomes que tenham a tag de script.'
+      ] }
+    ];
     const STORAGE_KEY = 'fluxo_s24_v9';
     const PREV_STORAGE_KEYS = ['fluxo_s24_v8', 'fluxo_s24_v7', 'fluxo_s24_v6'];
     const VERSAO_DADOS = 2; // 2 = valores guardados em centavos (inteiros)
@@ -2027,6 +2083,8 @@
 
     function atualizarMenu() {
       $('menuInstalar').style.display = ehInstalado() ? 'none' : '';
+      const nv = NOVIDADES.find((n) => n.versao === VERSAO_APP);
+      $('versaoRodape').textContent = 'Zero perrengue v' + VERSAO_APP + (nv ? ' · ' + formatarDataLonga(nv.data) : '');
       const antes = lerAntesDeImportar();
       $('menuDesfazerImport').style.display = antes ? '' : 'none';
       if (antes) {
@@ -2892,6 +2950,104 @@
     }
 
     /* =====================================================
+       Versão, atualização e novidades
+       ===================================================== */
+    const formatarDataLonga = (iso) => { const d = parseISO(iso); return d ? pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() : ''; };
+
+    // Compara "5.1.0" com "5.10.2": >0 se a for maior
+    function compararVersoes(a, b) {
+      const pa = String(a).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+      const pb = String(b).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const d = (pa[i] || 0) - (pb[i] || 0);
+        if (d) return d;
+      }
+      return 0;
+    }
+
+    let ultimaVerificacao = 0;
+
+    // Lê a versão publicada no sw.js (arquivo pequeno), direto da rede
+    function verificarAtualizacao(manual) {
+      if (!manual && Date.now() - ultimaVerificacao < 10 * 60 * 1000) return Promise.resolve();
+      if (location.protocol === 'file:') { if (manual) mostrarAviso('Cópia offline: não há como verificar atualizações.'); return Promise.resolve(); }
+      ultimaVerificacao = Date.now();
+      if (manual) $('menuVerificarInfo').textContent = 'Verificando…';
+      return fetch('sw.js', { cache: 'no-store' })
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then((txt) => {
+          const m = txt.match(/VERSAO_APP\s*=\s*['"]([\d.]+)['"]/);
+          const publicada = m ? m[1] : null;
+          if (publicada && compararVersoes(publicada, VERSAO_APP) > 0) {
+            mostrarCardAtualizacao(publicada);
+            if (manual) { fecharSheets(); mostrarAviso('Nova versão v' + publicada + ' disponível. Toque em Atualizar.'); }
+          } else if (manual) {
+            mostrarAviso('Você está na última versão (v' + VERSAO_APP + ').');
+          }
+          if (manual) $('menuVerificarInfo').textContent = 'Última verificação: agora';
+        })
+        .catch(() => {
+          if (manual) {
+            mostrarAviso('Sem internet para verificar. Você está na v' + VERSAO_APP + '.');
+            $('menuVerificarInfo').textContent = 'Confere se há versão nova';
+          }
+        });
+    }
+
+    function mostrarCardAtualizacao(versao) {
+      $('atualizacaoTitulo').textContent = versao ? 'Nova versão v' + versao + ' disponível' : 'Nova versão disponível';
+      $('atualizacaoCard').classList.add('show');
+    }
+
+    function aplicarAtualizacao() {
+      const recarregar = () => location.reload();
+      if ('serviceWorker' in navigator && navigator.serviceWorker) {
+        navigator.serviceWorker.getRegistration()
+          .then((reg) => (reg ? reg.update() : null))
+          .catch(noop)
+          .then(recarregar);
+      } else recarregar();
+    }
+
+    function abrirNovidades() {
+      const box = $('listaNovidades');
+      box.innerHTML = '';
+      for (const n of NOVIDADES) {
+        const bloco = document.createElement('div');
+        bloco.className = 'novidade';
+        const h = document.createElement('h3');
+        const titulo = document.createElement('span');
+        titulo.textContent = 'v' + n.versao + ' ';
+        if (n.versao === VERSAO_APP) {
+          const atual = document.createElement('span');
+          atual.className = 'atual';
+          atual.textContent = 'atual';
+          titulo.appendChild(atual);
+        }
+        const data = document.createElement('small');
+        data.textContent = formatarDataLonga(n.data);
+        h.appendChild(titulo);
+        h.appendChild(data);
+        const ul = document.createElement('ul');
+        for (const t of n.itens) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+        bloco.appendChild(h);
+        bloco.appendChild(ul);
+        box.appendChild(bloco);
+      }
+      if (pilhaSheets.length) trocarSheet('sheetNovidades'); else abrirSheet('sheetNovidades');
+    }
+
+    // Depois de atualizar, avisa uma vez que a versão mudou
+    function avisarSeAtualizou() {
+      const chave = 'zp_versao_vista';
+      const vista = lerStorage(chave);
+      if (vista && vista !== VERSAO_APP && compararVersoes(VERSAO_APP, vista) > 0) {
+        setTimeout(() => mostrarAviso('Atualizado para v' + VERSAO_APP + '. Veja as Novidades no menu ⋯.'), 600);
+      }
+      if (vista !== VERSAO_APP) gravarStorage(chave, VERSAO_APP);
+    }
+
+    /* =====================================================
        Recibo JPG
        ===================================================== */
     function truncarTexto(ctx, texto, maxWidth) {
@@ -3019,6 +3175,7 @@
       $('inputCofrinho').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); alterarCofrinho('add'); } });
 
       renderizar();
+      avisarSeAtualizou();
 
       // Pede ao navegador para não apagar os dados quando faltar espaço
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(noop);
@@ -3031,11 +3188,13 @@
           else if (mudou) atualizarTelasAbertas();
           else renderizar();
           verificarVencimentos();
+          verificarAtualizacao(false);
         }
       });
 
       if ('serviceWorker' in navigator && navigator.serviceWorker) {
         window.addEventListener('load', () => {
+          verificarAtualizacao(false);
           navigator.serviceWorker.register('./sw.js').then(() => {
             if (suportaNotificacao() && Notification.permission === 'granted') registrarPeriodicSync();
             verificarVencimentos();
