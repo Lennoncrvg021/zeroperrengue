@@ -1116,6 +1116,7 @@
         <button type="button" class="menu-item" onclick="fecharSheets(); gerarReciboJPG()"><span class="e">🧾</span><span>Recibo do mês (JPG)<small>Imagem para compartilhar</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); exportarJSON()"><span class="e">💾</span><span>Exportar backup<small>Arquivo .json com todos os dados</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); document.getElementById('arquivoImport').click()"><span class="e">📥</span><span>Importar backup<small>Aceita .json ou o backup .html antigo</small></span></button>
+        <button type="button" class="menu-item" id="menuDesfazerImport" style="display:none" onclick="pedirDesfazerImportacao()"><span class="e">↩️</span><span>Desfazer importação<small id="menuDesfazerImportInfo">Volta aos dados de antes</small></span></button>
         <button type="button" class="menu-item" onclick="fecharSheets(); baixarArquivoAtualizado()"><span class="e">📄</span><span>Cópia offline (.html)<small>O app inteiro com seus dados dentro</small></span></button>
         <button type="button" class="menu-item" onclick="trocarSheet('sheetRecorrencias')"><span class="e">🔁</span><span>Lançamentos que se repetem<small id="menuRecQtd">Nenhum</small></span></button>
       </div>
@@ -1512,32 +1513,123 @@
       }));
     }
 
+    const temDados = (d) => Boolean(d && ((d.lancamentos && d.lancamentos.length) || Number(d.cofrinho) > 0 || (d.recorrencias && d.recorrencias.length) || (d.metas && d.metas.length) || d.meta));
+
+    // Se os dados salvos não puderem ser lidos, nada é gravado por cima deles
+    // até que uma cópia do texto original esteja guardada (ver tratarFalhaLeitura).
+    let falhaLeitura = null;      // { chave, texto } quando o JSON salvo não pôde ser lido
+    let gravacaoBloqueada = false;
+
     function carregarDados() {
+      let embutido = null;
       try {
         const el = $('embedded-data');
-        const embutido = el && el.textContent.trim() ? JSON.parse(el.textContent.trim()) : null;
-        let localStr = lerStorage(STORAGE_KEY);
-        if (!localStr) {
-          for (const k of PREV_STORAGE_KEYS) { localStr = lerStorage(k); if (localStr) break; }
-        }
-        const local = localStr ? JSON.parse(localStr) : null;
-        const temDados = (d) => d && ((d.lancamentos && d.lancamentos.length) || Number(d.cofrinho) > 0 || (d.recorrencias && d.recorrencias.length) || (d.metas && d.metas.length) || d.meta);
+        embutido = el && el.textContent.trim() ? JSON.parse(el.textContent.trim()) : null;
+      } catch (e) { embutido = null; }
 
+      let localStr = null, chave = STORAGE_KEY;
+      for (const k of [STORAGE_KEY].concat(PREV_STORAGE_KEYS)) {
+        const s = lerStorage(k);
+        if (s) { localStr = s; chave = k; break; }
+      }
+
+      try {
+        const local = localStr ? JSON.parse(localStr) : null;
         if (temDados(local)) estado = normalizarEstado(local);
         else if (temDados(embutido)) estado = normalizarEstado(embutido);
         else if (local) estado = normalizarEstado(local);
       } catch (e) {
-        mostrarAviso('Aviso ao ler dados salvos.');
+        estado = estadoVazio();
+        if (localStr) falhaLeitura = { chave, texto: localStr };
+        else mostrarAviso('Aviso ao ler dados salvos.');
       }
     }
 
+    function tratarFalhaLeitura() {
+      gravacaoBloqueada = true; // nada é gravado enquanto tentamos recuperar
+      let copiaGuardada = false;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('fluxo_s24_corrompido_') === 0 && localStorage.getItem(k) === falhaLeitura.texto) { copiaGuardada = true; break; }
+        }
+      } catch (e) { /* sem acesso ao storage */ }
+      if (!copiaGuardada) copiaGuardada = gravarStorage('fluxo_s24_corrompido_' + Date.now(), falhaLeitura.texto);
+      const texto = falhaLeitura.texto;
+
+      const terminar = (recuperou) => {
+        // Só libera a gravação se o texto original ficou guardado em outro lugar
+        gravacaoBloqueada = !copiaGuardada;
+        if (recuperou && !gravacaoBloqueada) salvar(); else renderizar();
+        const msg = (recuperou
+          ? 'Os dados salvos neste aparelho estavam danificados. Recuperei a última cópia interna do app; confira se está tudo certo. '
+          : 'Os dados salvos neste aparelho estavam danificados e não consegui recuperá-los automaticamente. ') +
+          (copiaGuardada
+            ? 'O conteúdo original foi guardado à parte. Baixe e guarde o arquivo: ele pode servir para recuperar os dados.'
+            : 'Não houve espaço para guardar uma cópia, então o app não vai gravar nada por cima. Baixe os dados originais e faça um backup antes de continuar.');
+        perguntar('Problema ao ler os dados', msg, [
+          { texto: 'Baixar dados originais', classe: 'primary', acao: () => baixarBlob(texto, 'zero-perrengue-dados-originais-' + dataISO(new Date()) + '.txt', 'text/plain;charset=utf-8') }
+        ], 'Fechar');
+      };
+
+      idbGet('estado')
+        .then((d) => {
+          if (!temDados(d)) return terminar(false);
+          try { estado = normalizarEstado(d); } catch (e) { estado = estadoVazio(); return terminar(false); }
+          materializarRecorrencias();
+          terminar(true);
+        })
+        .catch(() => terminar(false));
+    }
+
     function salvar() {
-      if (!gravarStorage(STORAGE_KEY, JSON.stringify(estado))) {
+      if (gravacaoBloqueada) {
+        mostrarAviso('Gravação pausada para proteger os dados danificados. Baixe os dados originais.');
+        renderizar();
+        return;
+      }
+      const json = JSON.stringify(estado);
+      if (!gravarStorage(STORAGE_KEY, json)) {
         mostrarAviso('Não foi possível salvar no aparelho. Faça um backup.');
       }
-      idbSet('estado', JSON.parse(JSON.stringify(estado))).catch(noop);
+      ultimoSalvo = json;
+      idbSet('estado', JSON.parse(json)).catch(noop);
       renderizar();
     }
+
+    /* ---------- Várias janelas (app instalado + aba do Chrome) ----------
+       Cada janela guarda o estado na memória. Quando outra janela grava, esta
+       recarrega do localStorage para não sobrescrever o que a outra fez. */
+    let ultimoSalvo = null;
+
+    function recarregarDoStorage() {
+      if (gravacaoBloqueada) return false;
+      const s = lerStorage(STORAGE_KEY);
+      if (!s || s === ultimoSalvo) return false;
+      try {
+        estado = normalizarEstado(JSON.parse(s));
+        ultimoSalvo = s;
+        return true;
+      } catch (e) {
+        return false; // texto inválido: mantém o que está na memória
+      }
+    }
+
+    function atualizarTelasAbertas() {
+      renderizar();
+      if ($('sheetMenu').classList.contains('open')) atualizarMenu();
+      if ($('sheetRecorrencias').classList.contains('open')) renderizarRecorrencias();
+      if ($('sheetLembretes').classList.contains('open')) atualizarPainelLembretes();
+      if ($('sheetMeta').classList.contains('open') && metaEditando) {
+        const m = acharMeta(metaEditando);
+        if (m) preencherCardMeta($('metaMovInfo'), m);
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key !== STORAGE_KEY || e.newValue == null) return;
+      if (recarregarDoStorage()) atualizarTelasAbertas();
+    });
 
     /* =====================================================
        Recorrências
@@ -1604,10 +1696,21 @@
       history.replaceState({ zpNivel: pilhaSheets.length }, '');
     }
 
+    // Esconde as sheets e tira da pilha na hora; o history.go só acerta o histórico.
+    // Assim um segundo toque não age numa sheet que já está fechando nem volta
+    // uma página a mais (o que poderia sair do app).
     function fecharSheets(qtd) {
       const n = Math.min(qtd || pilhaSheets.length, pilhaSheets.length);
-      if (n > 0) history.go(-n);
+      if (n <= 0) return;
+      for (let i = 0; i < n; i++) esconderSheetEl(pilhaSheets.pop());
+      history.go(-n);
     }
+
+    // Toques numa sheet que está fechando (animação de saída) são ignorados
+    document.addEventListener('click', (e) => {
+      const s = e.target.closest && e.target.closest('.sheet');
+      if (s && !s.classList.contains('open')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
 
     window.addEventListener('popstate', (e) => {
       const nivel = (e.state && e.state.zpNivel) || 0;
@@ -1616,12 +1719,12 @@
 
     function fundoSheet(e) { if (e.target === e.currentTarget) fecharSheets(1); }
 
-    function perguntar(titulo, msg, botoes) {
+    function perguntar(titulo, msg, botoes, textoCancelar) {
       $('acoesTitulo').textContent = titulo;
       $('acoesMsg').textContent = msg || '';
       const box = $('acoesBotoes');
       box.innerHTML = '';
-      for (const b of botoes.concat([{ texto: 'Cancelar' }])) {
+      for (const b of botoes.concat([{ texto: textoCancelar || 'Cancelar' }])) {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'btn block ' + (b.classe || '');
@@ -1768,6 +1871,7 @@
     }
 
     function salvarForm() {
+      if (!$('sheetForm').classList.contains('open')) return;
       const c = lerCamposForm();
       if (!c) return;
       if (form.modo === 'editar') return salvarEdicao(c);
@@ -1809,7 +1913,7 @@
 
     function salvarEdicao(c) {
       const it = acharLancamento(form.id);
-      if (!it) return;
+      if (!it) { fecharSheets(); mostrarAviso('Esse lançamento não existe mais (foi apagado em outra janela?).'); return; }
       const novaData = parseISO(c.data);
       const dataOriginal = it.vencimento;
 
@@ -1923,6 +2027,12 @@
 
     function atualizarMenu() {
       $('menuInstalar').style.display = ehInstalado() ? 'none' : '';
+      const antes = lerAntesDeImportar();
+      $('menuDesfazerImport').style.display = antes ? '' : 'none';
+      if (antes) {
+        const quando = descreverMomento(antes.em);
+        $('menuDesfazerImportInfo').textContent = 'Volta aos dados de antes' + (quando ? ' (' + quando + ')' : '');
+      }
       const n = estado.recorrencias.length;
       $('menuRecQtd').textContent = n ? n + ' ativo(s)' : 'Nenhum';
     }
@@ -2021,6 +2131,7 @@
     }
 
     function movimentarMeta(sinal) {
+      if (!$('sheetMeta').classList.contains('open')) return;
       const m = acharMeta(metaEditando);
       if (!m) return;
       const val = parseCentavos($('mMov').value);
@@ -2035,6 +2146,7 @@
     }
 
     function salvarMeta() {
+      if (!$('sheetMeta').classList.contains('open')) return;
       const valor = parseCentavos($('mValor').value);
       if (isNaN(valor) || valor <= 0) { mostrarAviso('Digite quanto quer juntar.'); $('mValor').focus(); return; }
       const nome = $('mNome').value.trim();
@@ -2409,18 +2521,65 @@
           'O arquivo tem ' + novo.lancamentos.length + ' lançamento(s), ' + novo.metas.length + ' meta(s) e ' + moeda(totalCofrinho(novo)) + ' no cofrinho. ' +
           'Os dados atuais deste aparelho (' + estado.lancamentos.length + ' lançamentos) serão substituídos.',
           [{ texto: 'Substituir pelos dados do arquivo', classe: 'primary', acao: () => {
+            const guardou = guardarAntesDeImportar();
+            if (!guardou) exportarJSON(); // sem espaço: baixa um backup dos dados atuais antes
             estado = novo;
             materializarRecorrencias(vista.ano, vista.mes);
             salvar();
-            mostrarAviso('Backup importado');
+            mostrarAviso(guardou
+              ? 'Backup importado. Para voltar: menu → Desfazer importação.'
+              : 'Backup importado. Seus dados anteriores foram baixados num arquivo .json.');
           } }]);
       };
       leitor.onerror = () => mostrarAviso('Falha ao abrir o arquivo.');
       leitor.readAsText(arq);
     }
 
+    /* ---------- Desfazer importação ----------
+       Antes de importar, os dados atuais vão para uma chave separada.
+       Desfazer troca os dois de lugar, então também dá para refazer. */
+    const CHAVE_ANTES_IMPORT = 'fluxo_s24_antes_import';
+
+    function guardarAntesDeImportar() {
+      return gravarStorage(CHAVE_ANTES_IMPORT, JSON.stringify({ em: new Date().toISOString(), dados: estado }));
+    }
+
+    function lerAntesDeImportar() {
+      const s = lerStorage(CHAVE_ANTES_IMPORT);
+      if (!s) return null;
+      try {
+        const obj = JSON.parse(s);
+        return obj && obj.dados && Array.isArray(obj.dados.lancamentos) ? obj : null;
+      } catch (e) { return null; }
+    }
+
+    function descreverMomento(iso) {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' às ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    function pedirDesfazerImportacao() {
+      const antes = lerAntesDeImportar();
+      if (!antes) { atualizarMenu(); mostrarAviso('Não há importação para desfazer.'); return; }
+      let anterior;
+      try { anterior = normalizarEstado(antes.dados); } catch (e) { mostrarAviso('Não consegui ler a cópia anterior.'); return; }
+      const quando = descreverMomento(antes.em);
+      perguntar('Desfazer importação?',
+        'Volta aos dados de antes da importação' + (quando ? ' de ' + quando : '') + ' (' + anterior.lancamentos.length + ' lançamentos). ' +
+        'Os dados atuais (' + estado.lancamentos.length + ' lançamentos) ficam guardados, e você pode trocar de volta pelo mesmo item do menu.',
+        [{ texto: 'Voltar aos dados anteriores', classe: 'primary', fecharTudo: true, acao: () => {
+          if (!guardarAntesDeImportar()) { mostrarAviso('Sem espaço no aparelho. Exporte um backup antes.'); return; }
+          estado = anterior;
+          materializarRecorrencias(vista.ano, vista.mes);
+          salvar();
+          mostrarAviso('Dados anteriores restaurados');
+        } }]);
+    }
+
     function baixarArquivoAtualizado() {
-      $('embedded-data').textContent = JSON.stringify(estado);
+      // '<' vira \u003c para que um nome com a tag de fechar script não quebre o arquivo
+      $('embedded-data').textContent = JSON.stringify(estado).replace(/</g, '\\u003c');
       const clone = document.documentElement.cloneNode(true);
       clone.querySelectorAll('.sheet.open').forEach((s) => s.classList.remove('open'));
       const body = clone.querySelector('body');
@@ -2810,9 +2969,14 @@
       if (history.state && history.state.zpNivel) history.replaceState(null, '');
 
       carregarDados();
-      materializarRecorrencias();
-      gravarStorage(STORAGE_KEY, JSON.stringify(estado));
-      idbSet('estado', JSON.parse(JSON.stringify(estado))).catch(noop);
+      if (falhaLeitura) {
+        tratarFalhaLeitura(); // não grava nada por cima dos dados danificados
+      } else {
+        materializarRecorrencias();
+        ultimoSalvo = JSON.stringify(estado);
+        gravarStorage(STORAGE_KEY, ultimoSalvo);
+        idbSet('estado', JSON.parse(ultimoSalvo)).catch(noop);
+      }
 
       ligarSegmentado('segTipoFiltro', (v) => { filtro.tipo = v; renderizar(); });
       ligarSegmentado('segTipoForm', (v) => {
@@ -2861,7 +3025,11 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          if (materializarRecorrencias()) salvar(); else renderizar();
+          // outra janela (app instalado ou aba do Chrome) pode ter gravado enquanto esta estava escondida
+          const mudou = recarregarDoStorage();
+          if (materializarRecorrencias()) salvar();
+          else if (mudou) atualizarTelasAbertas();
+          else renderizar();
           verificarVencimentos();
         }
       });

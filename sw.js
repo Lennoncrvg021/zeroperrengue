@@ -1,5 +1,5 @@
 // Troque a versão sempre que publicar mudanças no app.
-const CACHE_NAME = 'zp-cache-v4';
+const CACHE_NAME = 'zp-cache-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const DIAS_ANTES_PADRAO = 3;
 const LIMITE_VENCIDOS_DIAS = 30;
